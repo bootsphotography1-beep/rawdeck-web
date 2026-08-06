@@ -1,0 +1,182 @@
+/*
+  RawDeck Design Tokens (web port).
+  Source of truth: ~/projects/RawDeck/RawDeck/DesignSystem/DesignSystem.swift
+  This file is the CSS-variable export. Tailwind picks them up via @theme.
+
+  Color accuracy rule (carried from Swift):
+  "Pro photo apps are color-accurate by convention. We lock the chrome to a
+   fixed neutral dark palette so it never flips light/dark based on system
+   appearance — that protects the user's color perception of the photos
+   they're culling."
+
+  So: NO light mode toggle. Dark-locked by design intent.
+*/
+@import "tailwindcss";
+
+:root {
+  /* Surface (chrome — never affected by system appearance) */
+  --rd-surface-base:      #121214;
+  --rd-surface-raised:    #1A1A1C;
+  --rd-surface-elevated:  #232326;
+  --rd-surface-overlay:   rgba(17, 17, 18, 0.85);
+
+  /* Stage (photo viewing — true black, not off-black) */
+  --rd-stage-black:       #000000;
+  --rd-stage-gutter:      #0A0A0B;
+
+  /* Borders / hairlines */
+  --rd-hairline:          rgba(255, 255, 255, 0.06);
+  --rd-hairline-strong:   rgba(255, 255, 255, 0.12);
+  --rd-hairline-accent:   rgba(255, 255, 255, 0.20);
+
+  /* Text */
+  --rd-text-primary:      #F0F0F2;
+  --rd-text-secondary:    #A8A8B0;
+  --rd-text-tertiary:     #6B6B73;
+  --rd-text-on-stage:     #FFFFFF;
+  --rd-text-on-stage-dim: rgba(255, 255, 255, 0.60);
+
+  /* Accent — single accent, low-saturation, pro-leaning */
+  --rd-accent-primary:    #6B9EF5;
+  --rd-accent-primary-dim:rgba(107, 158, 245, 0.18);
+  --rd-accent-subtle:     #C7C7D1;
+
+  /* Semantic */
+  --rd-positive:          #66C78C;
+  --rd-warning:           #F2B24C;
+  --rd-destructive:       #F26666;
+  --rd-destructive-dim:   rgba(242, 102, 102, 0.18);
+
+  /* Star rating — the ONE place a warm color appears */
+  --rd-star-active:       #FAD66B;
+  --rd-star-active-dim:   rgba(250, 214, 107, 0.18);
+  --rd-star-inactive:     #6B6B73;
+
+  /* Spacing — 4pt scale */
+  --rd-s-1: 4px;
+  --rd-s-2: 8px;
+  --rd-s-3: 12px;
+  --rd-s-4: 16px;
+  --rd-s-5: 20px;
+  --rd-s-6: 24px;
+  --rd-s-8: 32px;
+  --rd-s-10: 40px;
+  --rd-s-12: 48px;
+  --rd-s-16: 64px;
+
+  /* Radii */
+  --rd-radius-sm: 4px;
+  --rd-radius-md: 6px;
+  --rd-radius-lg: 10px;
+  --rd-radius-pill: 999px;
+
+  /* Type */
+  --rd-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                   "Inter", "Helvetica Neue", Arial, sans-serif;
+  --rd-font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono",
+                   Menlo, Consolas, monospace;
+
+  /* Motion */
+  --rd-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --rd-duration-fast: 120ms;
+  --rd-duration: 200ms;
+  --rd-duration-slow: 360ms;
+}
+
+@theme inline {
+  --color-rd-surface-base: var(--rd-surface-base);
+  --color-rd-surface-raised: var(--rd-surface-raised);
+  --color-rd-surface-elevated: var(--rd-surface-elevated);
+  --color-rd-surface-overlay: var(--rd-surface-overlay);
+  --color-rd-stage-black: var(--rd-stage-black);
+  --color-rd-stage-gutter: var(--rd-stage-gutter);
+
+  --color-rd-hairline: var(--rd-hairline);
+  --color-rd-hairline-strong: var(--rd-hairline-strong);
+  --color-rd-hairline-accent: var(--rd-hairline-accent);
+
+  --color-rd-text-primary: var(--rd-text-primary);
+  --color-rd-text-secondary: var(--rd-text-secondary);
+  --color-rd-text-tertiary: var(--rd-text-tertiary);
+  --color-rd-text-on-stage: var(--rd-text-on-stage);
+  --color-rd-text-on-stage-dim: var(--rd-text-on-stage-dim);
+
+  --color-rd-accent-primary: var(--rd-accent-primary);
+  --color-rd-accent-primary-dim: var(--rd-accent-primary-dim);
+  --color-rd-accent-subtle: var(--rd-accent-subtle);
+
+  --color-rd-positive: var(--rd-positive);
+  --color-rd-warning: var(--rd-warning);
+  --color-rd-destructive: var(--rd-destructive);
+  --color-rd-destructive-dim: var(--rd-destructive-dim);
+
+  --color-rd-star-active: var(--rd-star-active);
+  --color-rd-star-active-dim: var(--rd-star-active-dim);
+  --color-rd-star-inactive: var(--rd-star-inactive);
+
+  --font-sans: var(--rd-font-sans);
+  --font-mono: var(--rd-font-mono);
+}
+
+/* App reset — we own the whole viewport */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--rd-surface-base);
+  color: var(--rd-text-primary);
+  font-family: var(--rd-font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+}
+
+* { box-sizing: border-box; }
+
+/* Native macOS-feel scrollbars (subtle, hairline thin) */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: var(--rd-hairline-strong);
+  border-radius: var(--rd-radius-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--rd-hairline-accent); background-clip: padding-box; }
+
+/* Photo cell aspect — 3:2 native RAW ratio */
+.rd-photo-aspect { aspect-ratio: 3 / 2; }
+
+/* Skeleton shimmer (for in-flight decoded cells) */
+@keyframes rd-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.rd-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--rd-surface-raised) 0%,
+    var(--rd-surface-elevated) 50%,
+    var(--rd-surface-raised) 100%
+  );
+  background-size: 200% 100%;
+  animation: rd-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Focus ring (a11y) */
+:focus-visible {
+  outline: 2px solid var(--rd-accent-primary);
+  outline-offset: 1px;
+  border-radius: var(--rd-radius-sm);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .rd-skeleton { animation: none; }
+}
