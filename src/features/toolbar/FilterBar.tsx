@@ -10,10 +10,12 @@ interface Props {
 }
 
 /**
- * Filter bar — Lightroom-style. Mirrors FilterBarView.swift exactly:
- * rating floor (★1+ … ★5 only) + reject toggle + "Showing N of M" status.
- * Plus the additions from later commits: "exact star match" filter (★N only)
- * and "Rejects only" filter.
+ * Filter bar — single-row of mono labels + keyboard-shortcut-styled buttons.
+ * No more stacked pill bars (that's the "Tailwind component lib" look).
+ * Each control is a button that *shows its current state in the type* —
+ * active is inverse (white-on-blue), inactive is hairline.
+ *
+ * The layout is one row, not two. Less chrome, more density.
  */
 export function FilterBar({
   ratingFloor,
@@ -30,106 +32,138 @@ export function FilterBar({
       style={{
         display: "flex",
         alignItems: "center",
-        gap: "var(--rd-s-3)",
-        height: 36,
+        gap: 0,
+        height: 28,
         padding: "0 var(--rd-s-4)",
         background: "var(--rd-surface-base)",
         borderBottom: "1px solid var(--rd-hairline)",
         flexShrink: 0,
+        overflowX: "auto",
+        whiteSpace: "nowrap",
       }}
     >
-      <span style={{ ...labelStyle() }}>Filter</span>
+      <Label>Rating</Label>
+      {[
+        { v: 0, l: "any" },
+        { v: 1, l: "1+" },
+        { v: 2, l: "2+" },
+        { v: 3, l: "3+" },
+        { v: 4, l: "4+" },
+        { v: 5, l: "5 only" },
+      ].map((p) => (
+        <Key key={p.v} active={ratingFloor === p.v && exactRating === 0} onClick={() => onSetRatingFloor(p.v)}>
+          {p.l}
+        </Key>
+      ))}
 
-      {/* Rating floor pills: any, ★1+, ★2+, ★3+, ★4+, ★5 only */}
-      <div style={{ display: "flex", gap: 2, padding: 2, background: "var(--rd-surface-raised)", borderRadius: "var(--rd-radius-md)", border: "1px solid var(--rd-hairline)" }}>
-        {[
-          { v: 0, l: "Any" },
-          { v: 1, l: "★1+" },
-          { v: 2, l: "★2+" },
-          { v: 3, l: "★3+" },
-          { v: 4, l: "★4+" },
-          { v: 5, l: "★5 only" },
-        ].map((p) => (
-          <button
-            key={p.v}
-            onClick={() => onSetRatingFloor(p.v)}
-            style={{
-              ...pillStyle(ratingFloor === p.v && exactRating === 0),
-              fontFamily: "var(--rd-font-mono)",
-            }}
-          >
-            {p.l}
-          </button>
-        ))}
-      </div>
+      <Sep />
 
-      <span style={{ color: "var(--rd-text-tertiary)", fontSize: 11 }}>·</span>
+      <Label>Exact</Label>
+      {[
+        { v: 0, l: "—" },
+        { v: 1, l: "★" },
+        { v: 2, l: "★★" },
+        { v: 3, l: "★★★" },
+        { v: 4, l: "★★★★" },
+        { v: 5, l: "★★★★★" },
+      ].map((p) => (
+        <Key key={p.v} active={exactRating === p.v} onClick={() => onSetExactRating(p.v)}>
+          {p.l}
+        </Key>
+      ))}
 
-      {/* Exact rating pills: off, ★1, ★2, …, ★5 */}
-      <div style={{ display: "flex", gap: 2, padding: 2, background: "var(--rd-surface-raised)", borderRadius: "var(--rd-radius-md)", border: "1px solid var(--rd-hairline)" }}>
-        <button
-          onClick={() => onSetExactRating(0)}
-          style={{ ...pillStyle(exactRating === 0), fontFamily: "var(--rd-font-mono)" }}
-        >
-          exact: off
-        </button>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            onClick={() => onSetExactRating(n)}
-            style={{ ...pillStyle(exactRating === n), color: "var(--rd-star-active)" }}
-          >
-            {"★".repeat(n)}
-          </button>
-        ))}
-      </div>
+      <Sep />
 
-      <div style={{ flex: 1 }} />
-
-      {/* Reject toggles */}
-      <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 11, color: hideRejected ? "var(--rd-text-primary)" : "var(--rd-text-secondary)" }}>
-        <input
-          type="checkbox"
-          checked={hideRejected}
-          onChange={onToggleHideRejected}
-          style={{ accentColor: "var(--rd-destructive)" }}
-        />
-        Hide rejected
-      </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 11, color: rejectsOnly ? "var(--rd-destructive)" : "var(--rd-text-secondary)" }}>
-        <input
-          type="checkbox"
-          checked={rejectsOnly}
-          onChange={onToggleRejectsOnly}
-          style={{ accentColor: "var(--rd-destructive)" }}
-        />
-        Rejects only
-      </label>
+      <Toggle label="hide rejected" checked={hideRejected} onToggle={onToggleHideRejected} />
+      <Sep />
+      <Toggle label="rejects only" checked={rejectsOnly} onToggle={onToggleRejectsOnly} />
     </div>
   );
 }
 
-function pillStyle(active: boolean): React.CSSProperties {
-  return {
-    background: active ? "var(--rd-accent-primary-dim)" : "transparent",
-    border: "1px solid",
-    borderColor: active ? "var(--rd-accent-primary)" : "transparent",
-    color: active ? "var(--rd-accent-primary)" : "var(--rd-text-secondary)",
-    padding: "3px 9px",
-    borderRadius: "var(--rd-radius-sm)",
-    fontSize: 11,
-    fontWeight: active ? 600 : 500,
-    cursor: "pointer",
-    transition: "all var(--rd-duration-fast) var(--rd-ease)",
-  };
+function Key({ children, active, onClick }: { children: React.ReactNode; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        background: active ? "var(--rd-accent-primary)" : "transparent",
+        color: active ? "var(--rd-surface-base)" : "var(--rd-text-secondary)",
+        border: 0,
+        padding: "3px 8px",
+        margin: "0 1px",
+        cursor: "pointer",
+        fontFamily: "var(--rd-font-mono)",
+        fontSize: 10,
+        fontWeight: active ? 600 : 400,
+        letterSpacing: "0.02em",
+      }}
+    >
+      {children}
+    </button>
+  );
 }
 
-function labelStyle(): React.CSSProperties {
-  return {
-    color: "var(--rd-text-tertiary)",
-    fontSize: 11,
-    fontWeight: 500,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-  };
+function Toggle({ label, checked, onToggle }: { label: string; checked: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        background: "transparent",
+        border: 0,
+        padding: "3px 8px",
+        cursor: "pointer",
+        fontFamily: "var(--rd-font-mono)",
+        fontSize: 10,
+        letterSpacing: "0.04em",
+        color: checked ? "var(--rd-text-primary)" : "var(--rd-text-tertiary)",
+      }}
+    >
+      <span
+        aria-hidden
+        style={{
+          width: 8,
+          height: 8,
+          background: checked ? "var(--rd-destructive)" : "transparent",
+          border: "1px solid var(--rd-text-tertiary)",
+        }}
+      />
+      {label}
+    </button>
+  );
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        fontFamily: "var(--rd-font-mono)",
+        fontSize: 9,
+        fontWeight: 600,
+        letterSpacing: "0.18em",
+        textTransform: "uppercase",
+        color: "var(--rd-text-tertiary)",
+        padding: "0 var(--rd-s-2) 0 0",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Sep() {
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: "inline-block",
+        width: 1,
+        height: 14,
+        background: "var(--rd-hairline-strong)",
+        margin: "0 var(--rd-s-2)",
+      }}
+    />
+  );
 }

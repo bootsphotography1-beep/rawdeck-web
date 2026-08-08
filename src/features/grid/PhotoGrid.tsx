@@ -39,11 +39,12 @@ export function PhotoGrid({ visible, selectedIds, hoveredId, onHover, onSelect, 
         flex: 1,
         minHeight: 0,
         overflowY: "auto",
-        padding: "var(--rd-s-4)",
-        // CSS Grid — responsive columns, no flex percentage math
+        padding: 0,                            // Contact sheet: no padding ring.
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-        gap: "var(--rd-s-3)",
+        // Tighter minmax — photos get bigger and there's less wasted space.
+        // Gap is 1px to render the cell's hairline border cleanly.
+        gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+        gap: 1,
         alignContent: "start",
         background: "var(--rd-surface-base)",
       }}

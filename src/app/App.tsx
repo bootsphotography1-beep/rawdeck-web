@@ -20,7 +20,19 @@ export function App() {
     return () => setToastHandler(null);
   }, [setToast]);
 
-  // Listen for the lightbox-jump custom event (clicking a thumbnail in the strip)
+  // ⌘P toggles the Colorway Parser panel. Keeps the surface tidy — no floating button.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setShowParser((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Lightbox-jump event (clicking a thumbnail in the strip)
   useEffect(() => {
     const onJump = (e: Event) => {
       const detail = (e as CustomEvent<{ id: string }>).detail;
@@ -28,18 +40,28 @@ export function App() {
       const currentIdx = visible.findIndex((p) => p.meta.id === store.state.lightboxId);
       const targetIdx = visible.findIndex((p) => p.meta.id === detail.id);
       if (currentIdx === -1 || targetIdx === -1) return;
-      // Reuse the store's stepping by computing direction
       const dir = targetIdx > currentIdx ? 1 : -1;
       let steps = Math.abs(targetIdx - currentIdx);
       while (steps-- > 0) store.lightboxStep(dir);
     };
+    // Cell-reject event (clicking the X overlay on a cell)
+    const onReject = (e: Event) => {
+      const detail = (e as CustomEvent<{ id: string }>).detail;
+      store.toggleReject([detail.id]);
+    };
     window.addEventListener("rd:lightbox-jump", onJump);
-    return () => window.removeEventListener("rd:lightbox-jump", onJump);
+    window.addEventListener("rd:reject-cell", onReject);
+    return () => {
+      window.removeEventListener("rd:lightbox-jump", onJump);
+      window.removeEventListener("rd:reject-cell", onReject);
+    };
   }, [store]);
 
   const lightboxPhoto = store.state.lightboxId
     ? store.visible.find((p) => p.meta.id === store.state.lightboxId)
     : null;
+
+  const rejectedCount = store.state.photos.filter((p) => p.rejected).length;
 
   return (
     <div
@@ -94,38 +116,12 @@ export function App() {
 
         {!hasImported && <DropZone onImport={() => setHasImported(true)} visible={true} />}
 
-        {/* Colorway Parser side panel */}
+        {/* Colorway Parser — accessible via ⌘P. No floating button. */}
         {showParser && (
           <ColorwayParserPanel
             candidates={store.visible}
             onClose={() => setShowParser(false)}
           />
-        )}
-
-        {/* Floating "Open Colorway Parser" button */}
-        {!showParser && hasImported && (
-          <button
-            onClick={() => setShowParser(true)}
-            style={{
-              position: "absolute",
-              right: "var(--rd-s-4)",
-              top: "var(--rd-s-4)",
-              zIndex: 4,
-              padding: "6px 12px",
-              borderRadius: "var(--rd-radius-md)",
-              background: "var(--rd-surface-elevated)",
-              border: "1px solid var(--rd-accent-primary)",
-              color: "var(--rd-accent-primary)",
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: "0.04em",
-              cursor: "pointer",
-              fontFamily: "var(--rd-font-mono)",
-              textTransform: "uppercase",
-            }}
-          >
-            Colorway Parser
-          </button>
         )}
       </div>
 
@@ -133,6 +129,7 @@ export function App() {
         visibleCount={store.visible.length}
         totalCount={store.state.photos.length}
         selectedCount={store.state.selectedIds.size}
+        rejectedCount={rejectedCount}
         toast={toast}
         decodedCount={decodedCellCount()}
       />
@@ -151,12 +148,7 @@ export function App() {
   );
 }
 
-// A small affordance: count of cells that have an attached <img> in DOM.
-// The scheduler caps this at MAX_DOM (12) so the user can SEE the cap working.
 function decodedCellCount(): number {
-  // We can't introspect the scheduler's internal Map from here easily without
-  // exporting it. Instead, count <img> tags inside the grid root.
-  // (DOM-based count is honest about what's actually decoded and rendered.)
   if (typeof document === "undefined") return 0;
   return document.querySelectorAll('img[src*="/samples/thumbs/"]').length;
 }

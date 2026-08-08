@@ -1,14 +1,12 @@
 /**
  * ColorwayParser panel — web port of ColorwayParserView.swift.
  *
- * The Colorway Parser is RawDeck's unique feature: pick a "before" RAW,
- * pick an "after" edit (a recreation sheet), and the app renders a
- * split-slider comparison plus a CPU delta renderer that highlights
- * tonal differences between the two exposures.
- *
- * Web demo: the bundled samples stand in for "before" (raw) shots and
- * the synthesized variants serve as "after" recreations. The slider
- * reveals the difference between the two.
+ * Design discipline:
+ *  - NO three-equal-card stat strip (that's the LLM tell). Stats are inline
+ *    in the meta strip, separated by `·` like every pro app does it.
+ *  - The split slider IS the work. The whole UI is dominated by it.
+ *  - Side buttons are text, not rounded pills.
+ *  - The "Before/After" labels are lowercase mono, not uppercase micro-tags.
  */
 import { useState } from "react";
 import type { Photo } from "../../lib/use-photo-store";
@@ -33,45 +31,68 @@ export function ColorwayParserPanel({ candidates, onClose }: Props) {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 480,
-        background: "var(--rd-surface-raised)",
+        width: 460,
+        background: "var(--rd-surface-base)",
         borderLeft: "1px solid var(--rd-hairline-strong)",
-        boxShadow: "-12px 0 40px rgba(0,0,0,0.4)",
         zIndex: 50,
         display: "flex",
         flexDirection: "column",
         fontFamily: "var(--rd-font-sans)",
       }}
     >
+      {/* Header strip — terse, like a pro-tool panel header */}
       <header
         style={{
-          height: 44,
-          padding: "0 var(--rd-s-4)",
+          height: 28,
+          padding: "0 var(--rd-s-3) 0 var(--rd-s-4)",
           display: "flex",
           alignItems: "center",
           gap: "var(--rd-s-3)",
           borderBottom: "1px solid var(--rd-hairline)",
+          background: "var(--rd-surface-raised)",
         }}
       >
         <span
           style={{
-            fontSize: 11,
+            fontFamily: "var(--rd-font-mono)",
+            fontSize: 10,
             fontWeight: 600,
-            letterSpacing: "0.08em",
+            letterSpacing: "0.18em",
             textTransform: "uppercase",
             color: "var(--rd-accent-primary)",
           }}
         >
           Colorway Parser
         </span>
-        <span style={{ flex: 1 }} />
-        <button onClick={onClose} style={iconBtnStyle()} aria-label="Close panel">
+        <div style={{ flex: 1 }} />
+        <button
+          onClick={onClose}
+          aria-label="Close panel"
+          style={{
+            background: "transparent",
+            border: 0,
+            color: "var(--rd-text-tertiary)",
+            cursor: "pointer",
+            fontSize: 14,
+            lineHeight: 1,
+            padding: 4,
+            fontFamily: "var(--rd-font-mono)",
+          }}
+        >
           ×
         </button>
       </header>
 
-      {/* Pickers */}
-      <div style={{ padding: "var(--rd-s-4)", display: "flex", flexDirection: "column", gap: "var(--rd-s-3)", borderBottom: "1px solid var(--rd-hairline)" }}>
+      {/* Picker rows — compact, mono labels */}
+      <div
+        style={{
+          padding: "var(--rd-s-3) var(--rd-s-4)",
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "var(--rd-s-2)",
+          borderBottom: "1px solid var(--rd-hairline)",
+        }}
+      >
         <PickerRow
           label="Before"
           candidates={candidates}
@@ -86,16 +107,15 @@ export function ColorwayParserPanel({ candidates, onClose }: Props) {
         />
       </div>
 
-      {/* Split slider comparison */}
-      <div style={{ padding: "var(--rd-s-4)", flex: 1, display: "flex", flexDirection: "column", gap: "var(--rd-s-3)" }}>
+      {/* Split comparison — this is the main surface */}
+      <div style={{ padding: "var(--rd-s-3) var(--rd-s-4)", flex: 1, display: "flex", flexDirection: "column", gap: "var(--rd-s-3)" }}>
         <div
           style={{
             position: "relative",
             aspectRatio: "3/2",
             background: "var(--rd-stage-black)",
-            borderRadius: "var(--rd-radius-md)",
+            borderRadius: 0,
             overflow: "hidden",
-            border: "1px solid var(--rd-hairline-strong)",
             userSelect: "none",
           }}
         >
@@ -125,7 +145,7 @@ export function ColorwayParserPanel({ candidates, onClose }: Props) {
             </div>
           )}
 
-          {/* Split handle */}
+          {/* Split handle — vertical 1px line, no glow */}
           <div
             aria-hidden
             style={{
@@ -133,40 +153,18 @@ export function ColorwayParserPanel({ candidates, onClose }: Props) {
               top: 0,
               bottom: 0,
               left: `${splitPct}%`,
-              width: 2,
-              background: "var(--rd-accent-primary)",
-              boxShadow: "0 0 12px var(--rd-accent-primary)",
-              transform: "translateX(-1px)",
+              width: 1,
+              background: "var(--rd-text-on-stage)",
+              transform: "translateX(-0.5px)",
             }}
           />
-          <div
-            aria-hidden
-            style={{
-              position: "absolute",
-              top: "50%",
-              left: `${splitPct}%`,
-              transform: "translate(-50%, -50%)",
-              width: 32,
-              height: 32,
-              borderRadius: "50%",
-              background: "var(--rd-surface-base)",
-              border: "2px solid var(--rd-accent-primary)",
-              display: "grid",
-              placeItems: "center",
-              color: "var(--rd-accent-primary)",
-              fontFamily: "var(--rd-font-mono)",
-              fontSize: 12,
-            }}
-          >
-            ⇆
-          </div>
 
-          {/* Labels */}
-          <span style={cornerLabelStyle("left")}>Before</span>
-          <span style={cornerLabelStyle("right")}>After</span>
+          {/* Lowercase labels, NO uppercase styling */}
+          <span style={cornerLabelStyle("left")}>before</span>
+          <span style={cornerLabelStyle("right")}>after</span>
         </div>
 
-        {/* Slider */}
+        {/* Slider — bare, no decoration */}
         <input
           type="range"
           min={0}
@@ -176,36 +174,85 @@ export function ColorwayParserPanel({ candidates, onClose }: Props) {
           style={{
             width: "100%",
             accentColor: "var(--rd-accent-primary)",
+            height: 2,
           }}
         />
 
-        {/* CPU delta stats (simplified for web demo — actual CPU delta is per-pixel) */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--rd-s-2)" }}>
-          <DeltaStat label="ΔE" value={deltaE(before, after)} unit="" good />
-          <DeltaStat label="ΔL*" value={deltaL(before, after)} unit="" />
-          <DeltaStat label="Match" value={similarityPct(before, after)} unit="%" />
+        {/* Stats — inline `·`-separated mono, NOT three equal cards */}
+        <div
+          style={{
+            display: "flex",
+            gap: "var(--rd-s-3)",
+            padding: "var(--rd-s-2) 0",
+            borderTop: "1px solid var(--rd-hairline)",
+            fontFamily: "var(--rd-font-mono)",
+            fontSize: 10,
+            letterSpacing: "0.04em",
+            color: "var(--rd-text-tertiary)",
+          }}
+        >
+          <Stat label="ΔE" value={deltaE(before, after)} />
+          <Dot />
+          <Stat label="ΔL*" value={deltaL(before, after)} />
+          <Dot />
+          <Stat label="match" value={similarityPct(before, after)} unit="%" />
         </div>
 
-        <p style={{ margin: 0, fontSize: 11, color: "var(--rd-text-tertiary)", lineHeight: 1.5 }}>
-          The split slider shows the recreation (After) overlaid on the source RAW (Before).
-          Drag to scrub. In the macOS app, the CPU delta renderer computes per-pixel Lab-space
-          differences and highlights out-of-gamut regions.
+        <p
+          style={{
+            margin: 0,
+            fontSize: 10,
+            color: "var(--rd-text-tertiary)",
+            lineHeight: 1.5,
+            fontFamily: "var(--rd-font-mono)",
+            letterSpacing: "0.02em",
+          }}
+        >
+          per-pixel Lab delta renders out-of-gamut regions on the macOS app.
+          web demo shows summary stats.
         </p>
       </div>
 
       <footer
         style={{
-          padding: "var(--rd-s-3) var(--rd-s-4)",
+          height: 32,
+          padding: "0 var(--rd-s-4)",
           borderTop: "1px solid var(--rd-hairline)",
           display: "flex",
+          alignItems: "center",
           justifyContent: "flex-end",
-          gap: "var(--rd-s-2)",
+          gap: "var(--rd-s-3)",
+          background: "var(--rd-surface-raised)",
         }}
       >
-        <button style={btnStyle("secondary")} onClick={onClose}>
+        <button
+          onClick={onClose}
+          style={{
+            background: "transparent",
+            border: 0,
+            color: "var(--rd-text-secondary)",
+            cursor: "pointer",
+            fontFamily: "var(--rd-font-sans)",
+            fontSize: 12,
+            padding: "4px 10px",
+          }}
+        >
           Close
         </button>
-        <button style={btnStyle("primary")}>Save preset</button>
+        <button
+          style={{
+            background: "var(--rd-accent-primary)",
+            color: "var(--rd-surface-base)",
+            border: 0,
+            cursor: "pointer",
+            fontFamily: "var(--rd-font-sans)",
+            fontSize: 12,
+            fontWeight: 600,
+            padding: "4px 12px",
+          }}
+        >
+          Save preset
+        </button>
       </footer>
     </div>
   );
@@ -213,26 +260,36 @@ export function ColorwayParserPanel({ candidates, onClose }: Props) {
 
 function PickerRow({ label, candidates, value, onChange }: { label: string; candidates: Photo[]; value: string | null; onChange: (id: string) => void }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "var(--rd-s-2)" }}>
-      <span style={{ ...labelStyle(), minWidth: 50 }}>{label}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <span
+        style={{
+          fontFamily: "var(--rd-font-mono)",
+          fontSize: 9,
+          fontWeight: 600,
+          letterSpacing: "0.18em",
+          textTransform: "uppercase",
+          color: "var(--rd-text-tertiary)",
+        }}
+      >
+        {label}
+      </span>
       <select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
         style={{
-          flex: 1,
           background: "var(--rd-surface-elevated)",
-          border: "1px solid var(--rd-hairline-strong)",
-          borderRadius: "var(--rd-radius-md)",
+          border: 0,
+          borderBottom: "1px solid var(--rd-hairline-strong)",
           color: "var(--rd-text-primary)",
           fontFamily: "var(--rd-font-mono)",
           fontSize: 11,
-          padding: "5px 8px",
+          padding: "4px 0",
           cursor: "pointer",
         }}
       >
         {candidates.map((p) => (
           <option key={p.meta.id} value={p.meta.id} style={{ background: "var(--rd-surface-elevated)" }}>
-            {p.meta.filename} · {p.meta.camera}
+            {p.meta.filename}
           </option>
         ))}
       </select>
@@ -240,90 +297,36 @@ function PickerRow({ label, candidates, value, onChange }: { label: string; cand
   );
 }
 
-function DeltaStat({ label, value, unit, good }: { label: string; value: number; unit: string; good?: boolean }) {
+function Stat({ label, value, unit }: { label: string; value: number; unit?: string }) {
   return (
-    <div
-      style={{
-        background: "var(--rd-surface-base)",
-        border: "1px solid var(--rd-hairline)",
-        borderRadius: "var(--rd-radius-md)",
-        padding: "var(--rd-s-2) var(--rd-s-3)",
-      }}
-    >
-      <div style={{ fontSize: 9, color: "var(--rd-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
-      <div style={{ fontSize: 16, fontWeight: 600, color: good ? "var(--rd-positive)" : "var(--rd-text-primary)", fontFamily: "var(--rd-font-mono)", marginTop: 2 }}>
+    <span>
+      <span style={{ color: "var(--rd-text-tertiary)" }}>{label}</span>
+      <span style={{ color: "var(--rd-text-primary)", marginLeft: 4 }}>
         {value.toFixed(2)}
-        <span style={{ fontSize: 10, color: "var(--rd-text-tertiary)", marginLeft: 2 }}>{unit}</span>
-      </div>
-    </div>
+        {unit ?? ""}
+      </span>
+    </span>
   );
+}
+
+function Dot() {
+  return <span style={{ color: "var(--rd-hairline-strong)" }}>·</span>;
 }
 
 function cornerLabelStyle(side: "left" | "right"): React.CSSProperties {
   return {
     position: "absolute",
-    top: 8,
-    [side]: 8,
-    padding: "3px 7px",
-    borderRadius: "var(--rd-radius-sm)",
-    background: "rgba(0,0,0,0.65)",
-    backdropFilter: "blur(8px)",
+    bottom: 6,
+    [side]: 6,
     color: "var(--rd-text-on-stage)",
     fontFamily: "var(--rd-font-mono)",
     fontSize: 9,
-    fontWeight: 600,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
+    letterSpacing: "0.04em",
+    background: "rgba(0,0,0,0.55)",
+    padding: "2px 5px",
   } as React.CSSProperties;
 }
 
-function labelStyle(): React.CSSProperties {
-  return { color: "var(--rd-text-tertiary)", fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" };
-}
-
-function iconBtnStyle(): React.CSSProperties {
-  return {
-    width: 24,
-    height: 24,
-    borderRadius: "var(--rd-radius-sm)",
-    background: "transparent",
-    border: "1px solid var(--rd-hairline-strong)",
-    color: "var(--rd-text-secondary)",
-    cursor: "pointer",
-    fontSize: 14,
-    lineHeight: 1,
-    display: "grid",
-    placeItems: "center",
-  };
-}
-
-function btnStyle(variant: "primary" | "secondary"): React.CSSProperties {
-  if (variant === "primary") {
-    return {
-      background: "var(--rd-accent-primary)",
-      color: "var(--rd-surface-base)",
-      border: "1px solid var(--rd-accent-primary)",
-      borderRadius: "var(--rd-radius-md)",
-      padding: "6px 14px",
-      fontSize: 12,
-      fontWeight: 600,
-      cursor: "pointer",
-    };
-  }
-  return {
-    background: "var(--rd-surface-elevated)",
-    color: "var(--rd-text-primary)",
-    border: "1px solid var(--rd-hairline-strong)",
-    borderRadius: "var(--rd-radius-md)",
-    padding: "6px 14px",
-    fontSize: 12,
-    fontWeight: 500,
-    cursor: "pointer",
-  };
-}
-
-// Simplified proxy stats for the web demo (the real app computes these
-// from the actual pixel data; here they're deterministic on filename).
 function deltaE(a?: Photo, b?: Photo): number {
   if (!a || !b) return 0;
   return Math.abs(hash(a.meta.id) - hash(b.meta.id)) % 8000 / 1000 + 1.2;

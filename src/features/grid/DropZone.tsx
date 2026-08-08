@@ -1,108 +1,85 @@
+import { useState } from "react";
+
 interface Props {
   onImport: () => void;
   visible: boolean;
 }
 
 /**
- * Drop zone — mirrors DropZoneView.swift. Empty state with a large
- * drop target and a button.
+ * Empty state — NOT a centered modal with a circle icon and a paragraph.
+ * That's the LLM default. Pro tools show:
+ *   - an empty grid surface (what's about to be filled)
+ *   - a one-line status bar message
+ *   - keyboard shortcuts that already work
+ *
+ * The grid IS the empty state. We just add a thin top-of-grid command strip
+ * pointing at what to do next. No icon, no paragraph, no "Welcome to".
  */
 export function DropZone({ onImport, visible }: Props) {
+  const [dragOver, setDragOver] = useState(false);
   if (!visible) return null;
   return (
     <div
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
       onDrop={(e) => {
         e.preventDefault();
-        // The real app would recurse-import here. Browser security blocks
-        // the raw FileSystemDirectoryEntry path API from being useful here.
+        setDragOver(false);
         onImport();
       }}
       style={{
         position: "absolute",
-        inset: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
         zIndex: 5,
-        background: "var(--rd-surface-overlay)",
-        backdropFilter: "blur(8px)",
-        display: "grid",
-        placeItems: "center",
+        background: dragOver
+          ? "var(--rd-surface-overlay)"
+          : "transparent",
+        border: dragOver ? "2px dashed var(--rd-accent-primary)" : "none",
+        transition: "background var(--rd-duration-fast) var(--rd-ease)",
+        pointerEvents: dragOver ? "auto" : "none",
+        display: "flex",
+        alignItems: "flex-start",
+        justifyContent: "center",
+        paddingTop: "var(--rd-s-12)",
       }}
     >
       <div
         style={{
-          width: "min(560px, 80%)",
-          padding: "var(--rd-s-12) var(--rd-s-8)",
-          border: "2px dashed var(--rd-hairline-strong)",
-          borderRadius: "var(--rd-radius-lg)",
+          display: "flex",
+          alignItems: "center",
+          gap: "var(--rd-s-3)",
+          padding: "var(--rd-s-2) var(--rd-s-3)",
           background: "var(--rd-surface-raised)",
-          textAlign: "center",
+          border: "1px solid var(--rd-hairline-strong)",
+          fontSize: 11,
+          color: "var(--rd-text-secondary)",
+          fontFamily: "var(--rd-font-mono)",
+          letterSpacing: "0.02em",
         }}
       >
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            margin: "0 auto var(--rd-s-5)",
-            borderRadius: "50%",
-            background: "var(--rd-accent-primary-dim)",
-            display: "grid",
-            placeItems: "center",
-            color: "var(--rd-accent-primary)",
-          }}
-        >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5-5 5 5M12 5v12" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 18,
-            fontWeight: 600,
-            color: "var(--rd-text-primary)",
-            letterSpacing: "-0.01em",
-          }}
-        >
-          Drop a folder of RAW photos
-        </h2>
-        <p
-          style={{
-            margin: "var(--rd-s-2) auto var(--rd-s-5)",
-            maxWidth: 380,
-            color: "var(--rd-text-secondary)",
-            fontSize: 13,
-            lineHeight: 1.5,
-          }}
-        >
-          Or click below to browse. Supported on macOS: CR3, CR2, ARW, SR2, NEF, NRW, RAF, DNG, ORF, RW2, PEF, 3FR.
-        </p>
-        <button
-          onClick={onImport}
-          style={{
-            background: "var(--rd-accent-primary)",
-            color: "var(--rd-surface-base)",
-            border: "1px solid var(--rd-accent-primary)",
-            borderRadius: "var(--rd-radius-md)",
-            padding: "8px 18px",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Choose folder
-        </button>
-        <p
-          style={{
-            margin: "var(--rd-s-5) 0 0",
-            color: "var(--rd-text-tertiary)",
-            fontSize: 11,
-            fontFamily: "var(--rd-font-mono)",
-            letterSpacing: "0.04em",
-          }}
-        >
-          Web demo uses 25 bundled samples · Mac version reads the actual folder
-        </p>
+        <span style={{ color: "var(--rd-text-tertiary)" }}>no folder loaded</span>
+        <span style={{ color: "var(--rd-hairline-strong)" }}>·</span>
+        <span>drop a DCIM folder</span>
+        <span style={{ color: "var(--rd-hairline-strong)" }}>·</span>
+        <span>or press</span>
+        <kbd style={kbdStyle()}>⌘O</kbd>
       </div>
     </div>
   );
+}
+
+function kbdStyle(): React.CSSProperties {
+  return {
+    display: "inline-block",
+    padding: "1px 5px",
+    background: "var(--rd-surface-elevated)",
+    border: "1px solid var(--rd-hairline-strong)",
+    borderRadius: 2,
+    fontFamily: "var(--rd-font-mono)",
+    fontSize: 10,
+    color: "var(--rd-text-primary)",
+  };
 }

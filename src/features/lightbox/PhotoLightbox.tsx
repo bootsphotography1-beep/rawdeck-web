@@ -36,7 +36,7 @@ export function PhotoLightbox({ photo, visible, onClose, onStep, onRate, onToggl
           }}
         />
 
-        {/* Meta strip — top-left */}
+        {/* Meta strip — top-left, single line, mono */}
         <div
           style={{
             position: "absolute",
@@ -47,83 +47,72 @@ export function PhotoLightbox({ photo, visible, onClose, onStep, onRate, onToggl
             alignItems: "center",
             color: "var(--rd-text-on-stage-dim)",
             fontFamily: "var(--rd-font-mono)",
-            fontSize: 11,
+            fontSize: 10,
             letterSpacing: "0.04em",
+            background: "rgba(0,0,0,0.55)",
+            padding: "3px 8px",
           }}
         >
           <span style={{ color: "var(--rd-text-on-stage)", fontWeight: 600 }}>
             {photo.meta.filename}
           </span>
+          <span style={{ color: "var(--rd-text-on-stage-dim)" }}>·</span>
           <span>{photo.meta.camera}</span>
+          <span style={{ color: "var(--rd-text-on-stage-dim)" }}>·</span>
           <span>{photo.meta.iso ? `ISO ${photo.meta.iso}` : ""}</span>
           <span>{photo.meta.aperture}</span>
           <span>{photo.meta.shutter}</span>
+          <span style={{ color: "var(--rd-text-on-stage-dim)" }}>·</span>
           <span>{photo.meta.width}×{photo.meta.height}</span>
         </div>
 
-        {/* Rating + reject HUD — bottom-left of stage */}
+        {/* Rating + reject HUD — bottom-left of stage. Text buttons, no glassmorphism. */}
         <div
           style={{
             position: "absolute",
-            bottom: "calc(var(--rd-s-12) + var(--rd-s-4))",
+            bottom: "calc(var(--rd-s-12) + var(--rd-s-3))",
             left: "var(--rd-s-4)",
             display: "flex",
-            gap: "var(--rd-s-2)",
+            gap: "var(--rd-s-3)",
             alignItems: "center",
+            background: "rgba(0,0,0,0.55)",
+            padding: "4px 8px",
           }}
         >
-          <RatingStars rating={photo.rating} onRate={onRate} lightbox />
+          <RatingStars rating={photo.rating} onRate={onRate} />
+          <span style={{ color: "var(--rd-text-on-stage-dim)", fontFamily: "var(--rd-font-mono)", fontSize: 9 }}>·</span>
           <button
             onClick={onToggleReject}
             style={{
-              width: 28,
-              height: 28,
-              borderRadius: "var(--rd-radius-md)",
-              background: photo.rejected ? "var(--rd-destructive)" : "rgba(255,255,255,0.10)",
-              border: photo.rejected
-                ? "1px solid var(--rd-destructive)"
-                : "1px solid rgba(255,255,255,0.18)",
-              color: "var(--rd-text-on-stage)",
+              background: photo.rejected ? "var(--rd-destructive)" : "transparent",
+              border: 0,
+              color: photo.rejected ? "var(--rd-text-on-stage)" : "var(--rd-text-on-stage-dim)",
               cursor: "pointer",
-              fontWeight: 700,
-              fontSize: 13,
               fontFamily: "var(--rd-font-mono)",
-              display: "grid",
-              placeItems: "center",
-              backdropFilter: "blur(12px)",
+              fontSize: 10,
+              fontWeight: 600,
+              padding: "2px 6px",
+              letterSpacing: "0.04em",
             }}
             aria-label="Toggle reject"
             title="Toggle reject (X)"
           >
-            ✕
+            REJECT {photo.rejected ? "✓" : ""}
           </button>
         </div>
 
-        {/* Arrow nav buttons — left/right edges */}
-        <button
-          onClick={() => onStep(-1)}
-          aria-label="Previous photo"
-          style={navBtnStyle("left")}
-        >
+        {/* Arrow nav — bare text characters, no pill buttons */}
+        <button onClick={() => onStep(-1)} aria-label="Previous photo" style={navBtnStyle("left")}>
           ‹
         </button>
-        <button
-          onClick={() => onStep(1)}
-          aria-label="Next photo"
-          style={navBtnStyle("right")}
-        >
+        <button onClick={() => onStep(1)} aria-label="Next photo" style={navBtnStyle("right")}>
           ›
         </button>
       </div>
 
       <ThumbnailStrip photos={visible} currentId={photo.meta.id} onPick={(id) => {
-        const target = visible.find((p) => p.meta.id === id);
-        if (target) {
-          // Use the existing store step API by dispatching via window event
-          // (cleaner than re-routing the api into this leaf component).
-          const ev = new CustomEvent("rd:lightbox-jump", { detail: { id } });
-          window.dispatchEvent(ev);
-        }
+        const ev = new CustomEvent("rd:lightbox-jump", { detail: { id } });
+        window.dispatchEvent(ev);
       }} />
     </Lightbox>
   );
@@ -134,53 +123,49 @@ function navBtnStyle(side: "left" | "right"): React.CSSProperties {
     position: "absolute",
     top: "50%",
     transform: "translateY(-50%)",
-    [side]: "var(--rd-s-4)",
-    width: 40,
-    height: 64,
-    borderRadius: "var(--rd-radius-md)",
-    background: "rgba(255,255,255,0.06)",
-    border: "1px solid rgba(255,255,255,0.18)",
-    color: "var(--rd-text-on-stage)",
+    [side]: "var(--rd-s-3)",
+    width: 28,
+    height: 28,
+    borderRadius: 0,
+    background: "transparent",
+    border: 0,
+    color: "var(--rd-text-on-stage-dim)",
     cursor: "pointer",
-    fontSize: 28,
+    fontSize: 24,
     fontFamily: "var(--rd-font-mono)",
     lineHeight: 1,
     display: "grid",
     placeItems: "center",
-    backdropFilter: "blur(12px)",
   } as React.CSSProperties;
 }
 
 function RatingStars({
   rating,
   onRate,
-  lightbox,
 }: {
   rating: number;
   onRate: (r: 0 | 1 | 2 | 3 | 4 | 5) => void;
-  lightbox?: boolean;
 }) {
   return (
-    <div style={{ display: "flex", gap: 2 }}>
+    <div style={{ display: "flex", gap: 4 }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
           onClick={() => onRate(rating === n ? 0 : (n as 1 | 2 | 3 | 4 | 5))}
           aria-label={`${n} star${n > 1 ? "s" : ""}`}
           style={{
-            width: 22,
-            height: 22,
             background: "transparent",
             border: 0,
             cursor: "pointer",
-            color: n <= rating ? "var(--rd-star-active)" : lightbox ? "rgba(255,255,255,0.30)" : "var(--rd-star-inactive)",
-            display: "grid",
-            placeItems: "center",
-            fontSize: 14,
-            lineHeight: 1,
+            color: n <= rating ? "var(--rd-star-active)" : "rgba(255,255,255,0.30)",
+            fontFamily: "var(--rd-font-mono)",
+            fontSize: 11,
+            fontWeight: 600,
+            padding: "2px 4px",
+            letterSpacing: "0.06em",
           }}
         >
-          ★
+          {n}
         </button>
       ))}
     </div>

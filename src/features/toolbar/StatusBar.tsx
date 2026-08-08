@@ -4,22 +4,23 @@ interface Props {
   visibleCount: number;
   totalCount: number;
   selectedCount: number;
+  rejectedCount: number;
   toast: string | null;
   decodedCount: number;
 }
 
 /**
- * Status bar — mirrors the bottom strip in ContentView.swift.
- * Adds the decode-budget counter (web-specific affordance).
+ * Status bar — pro-tool bottom strip.
+ * Pure data. No motivational tagline. No brand reminder.
  */
-export function StatusBar({ visibleCount, totalCount, selectedCount, toast, decodedCount }: Props) {
+export function StatusBar({ visibleCount, totalCount, selectedCount, rejectedCount, toast, decodedCount }: Props) {
   return (
     <footer
       style={{
         display: "flex",
         alignItems: "center",
-        gap: "var(--rd-s-3)",
-        height: 24,
+        gap: 0,
+        height: 22,
         padding: "0 var(--rd-s-4)",
         background: "var(--rd-surface-base)",
         borderTop: "1px solid var(--rd-hairline)",
@@ -30,34 +31,47 @@ export function StatusBar({ visibleCount, totalCount, selectedCount, toast, deco
         flexShrink: 0,
       }}
     >
-      <span>
-        Showing {visibleCount} of {totalCount}
-      </span>
-      {selectedCount > 0 && (
-        <>
-          <span style={{ color: "var(--rd-hairline-strong)" }}>·</span>
-          <span style={{ color: "var(--rd-accent-primary)" }}>{selectedCount} selected</span>
-        </>
-      )}
-      <span style={{ color: "var(--rd-hairline-strong)" }}>·</span>
-      <span style={{ color: decodedCount > 0 ? "var(--rd-positive)" : "var(--rd-text-tertiary)" }}>
-        {decodedCount} in memory
-      </span>
+      <Stat label="visible" value={visibleCount} accent={visibleCount !== totalCount ? "active" : undefined} />
+      <Stat label="kept" value={selectedCount} accent={selectedCount > 0 ? "active" : undefined} />
+      <Stat label="rejected" value={rejectedCount} accent={rejectedCount > 0 ? "destructive" : undefined} />
+      <Stat label="total" value={totalCount} />
+
       <div style={{ flex: 1 }} />
-      {toast && (
-        <span style={{ color: "var(--rd-text-secondary)", fontFamily: "var(--rd-font-sans)", fontSize: 11 }}>
+
+      {toast ? (
+        <span style={{ color: "var(--rd-text-primary)", fontFamily: "var(--rd-font-mono)", fontSize: 10 }}>
           {toast}
         </span>
+      ) : (
+        <span style={{ color: "var(--rd-text-tertiary)" }}>
+          {decodedCount} decoded in cache
+        </span>
       )}
-      <span style={{ color: "var(--rd-text-tertiary)" }}>RAW culling</span>
     </footer>
   );
 }
 
-/**
- * Imperative toast handler (mounted by App, dispatched by Store on actions
- * that have a side-effect the user should see, e.g. "would trash 47 photos").
- */
+function Stat({ label, value, accent }: { label: string; value: number; accent?: "active" | "destructive" }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 var(--rd-s-3) 0 0" }}>
+      <span style={{ color: "var(--rd-text-tertiary)" }}>{label}</span>
+      <span
+        style={{
+          color:
+            accent === "active"
+              ? "var(--rd-accent-primary)"
+              : accent === "destructive"
+              ? "var(--rd-destructive)"
+              : "var(--rd-text-primary)",
+          fontWeight: 500,
+        }}
+      >
+        {value}
+      </span>
+    </span>
+  );
+}
+
 export function useToast() {
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
